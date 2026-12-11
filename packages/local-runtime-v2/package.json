@@ -110,7 +110,7 @@
     "drizzle-orm": "^0.45.2",
     "es-module-lexer": "1.7.0",
     "handlebars": "^4.7.9",
-    "hono": "^4.7.11",
+    "hono": "^5.0.0",
     "jszip": "^3.10.1",
     "proper-lockfile": "^4",
     "quickjs-emscripten": "0.31.0",
