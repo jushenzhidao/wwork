@@ -31,7 +31,7 @@
     "chalk": "^5",
     "cli-highlight": "^2.1.11",
     "commander": "^12",
-    "cross-spawn": "7.0.6",
+    "cross-spawn": "8.0.0",
     "get-east-asian-width": "^1.6.0",
     "gpt-tokenizer": "^3.4.0",
     "jszip": "^3.10.1",
