@@ -13,7 +13,7 @@ die()  { printf '失败：%s\n' "$1" >&2; exit 1; }
 
 # 0. 前置检查
 step "0. 前置检查"
-[ -z "$(git status --porcelain)" ] || die "工作区不干净，先提交或 stash"
+[ -z "$(git status --porcelain --untracked-files=no)" ] || die "工作区不干净，先提交或 stash（已跟踪文件）"
 BRANCH="$(git rev-parse --abbrev-ref HEAD)"
 [ "${BRANCH}" = "wb/main" ] || die "当前分支是 ${BRANCH}，请在 wb/main 上合并"
 git remote get-url upstream >/dev/null 2>&1 || die "缺少 upstream 远端"

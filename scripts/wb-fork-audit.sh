@@ -32,6 +32,12 @@ while IFS=$'\t' read -r status path; do
   kind="${status:0:1}"
   verdict=""
 
+  # 自有叠加层内的任何改动都允许：它们不碰上游语义
+  if [[ "${path}" =~ ${ALLOW_NEW_RE} ]]; then
+    printf '%-4s %-52s %s\n' "${kind}" "${path}" "自有路径·允许"
+    continue
+  fi
+
   case "${kind}" in
     A)
       if [[ "${path}" =~ ${ALLOW_NEW_RE} ]]; then

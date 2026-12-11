@@ -59,13 +59,35 @@ bash scripts/wb-fork-merge.sh          # 合并 + 审计 + 构建 + 冒烟，失
 5. `pnpm install --no-frozen-lockfile`（上游 lockfile 与源码快照常不一致）→ `pnpm build`；
 6. 全部通过才移动 `upstream-base/<sha>` 标签并提交合并结果；任一失败执行 `git merge --abort`。
 
-## 5. 冲突处理约定
+## 5. 两个已踩过的坑（写进流程）
+
+### 5.1 `pnpm-lock.yaml` 每次安装都会变
+
+上游的 lockfile 与源码快照不一致，`pnpm install` 必然重写它。若让它留在工作区，
+合并脚本会一直判定"不干净"。处理：本地设为**不跟踪改动**，安装统一用 `--no-frozen-lockfile`。
+
+```bash
+git update-index --skip-worktree pnpm-lock.yaml   # 本机执行一次即可
+```
+
+代价：我们不锁自己的依赖版本。对"跟上游走"的 fork 这是可接受取舍；真要锁，应在 `wb/` 里放独立锁文件。
+
+### 5.2 密钥是明文落在 config.yaml 里的
+
+`mcode provider add --api-key-env` 并不会存 env 引用，而是把**值**写进
+`~/.minimax-<profile>/config.yaml` 的 `apiKey`。当前权限已是 `600`，但仍是明文落盘。
+
+- 交付客户时必须改为运行期注入（env 或文件挂载），不能把带 key 的 profile 打包；
+- `node wb/preflight.mjs` 会报 `credentials.inlineApiKeyPresent` 与 `configMode`，
+  CI 里应把"明文 key + 权限宽于 600"当作阻断项。
+
+## 6. 冲突处理约定
 
 - **冲突只允许出现在带 `WB-FORK:` 标记的文件里**。若冲突出现在未标记文件，说明有人违规改动，先查审计。
 - 解决冲突时保留上游语义，把自己的补丁缩到最小；能改成"新增文件 + 一行注册"的，就重构成那种形态。
 - 每次解决冲突后，在 `wb/merge-log.md` 追加一条：日期、上游版本、冲突文件、处理方式。
 
-## 6. 已知的上游变更风险点
+## 7. 已知的上游变更风险点
 
 | 风险 | 观察点 | 应对 |
 |---|---|---|

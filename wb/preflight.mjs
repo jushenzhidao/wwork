@@ -2,7 +2,7 @@
 // 运行前提检查：把"能不能跑"变成一份机器可读的 JSON，供 wbd doctor / 私有化安装前检查调用。
 // 只输出布尔与标识，绝不出打印任何密钥内容。
 import { spawn } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +17,13 @@ const report = {
   repo: { root, branch: null, commit: null, upstreamBase: null, dirty: false },
   runtime: { node: process.version, cliPresent: existsSync(cli) },
   profile: { name: profile, configPresent: existsSync(configFile), providers: [], defaultModel: null },
-  credentials: { providerKeyEnv: null, providerKeyPresent: false },
+  credentials: {
+    // 只报"有没有"，不读值：配置里可能是明文 apiKey，也可能是 env 引用
+    inlineApiKeyPresent: false,
+    providerKeyEnv: null,
+    providerKeyPresent: false,
+    configMode: null,
+  },
   acp: { reachable: false, capabilities: null, error: null },
 };
 
@@ -33,21 +39,33 @@ report.repo.branch = gitSafe(["rev-parse", "--abbrev-ref", "HEAD"]);
 report.repo.commit = (gitSafe(["rev-parse", "HEAD"]) || "").slice(0, 12) || null;
 report.repo.upstreamBase = gitSafe(["for-each-ref", "--sort=-creatordate", "--format=%(refname:short)",
   "refs/tags/upstream-base/*"])?.split("\n")[0] || null;
-report.repo.dirty = Boolean(gitSafe(["status", "--porcelain"]));
+// 只把“已跟踪文件的未提交改动”算脏：构建残留与本地 store 不应阻止合并
+report.repo.dirty = Boolean(gitSafe(["status", "--porcelain", "--untracked-files=no"]));
 
 if (report.profile.configPresent) {
   const text = readFileSync(configFile, "utf8");
-  // 只提取 provider 标识与默认模型，不读 key 值
-  for (const m of text.matchAll(/^\s{2}([a-z_]+):\s*$/gim)) {
-    const name = m[1];
-    if (!["providers", "custom_provider", "models"].includes(name)) report.profile.providers.push(name);
+  const mode = statSync(configFile).mode & 0o777;
+  report.credentials.configMode = mode.toString(8).padStart(3, "0");
+  if ((mode & 0o077) !== 0) {
+    // 密钥明文入库时，权限过宽就是事故；这里只提示，不改用户文件
+    report.credentials.configTooOpen = true;
   }
-  const keyEnv = text.match(/api_key_env:\s*([A-Z0-9_]+)/);
+
+  // 顶层 custom_provider: 下的 provider 名称（不读其值）
+  const providerBlock = text.match(/^custom_provider:\n([\s\S]*?)(?=^\S|$(?![\s\S]))/m);
+  if (providerBlock) {
+    for (const m of providerBlock[1].matchAll(/^ {2}([A-Za-z0-9_-]+):/gm)) {
+      report.profile.providers.push(m[1]);
+    }
+  }
+
+  report.credentials.inlineApiKeyPresent = /^\s*apiKey:\s*\S+/m.test(text);
+  const keyEnv = text.match(/apiKeyEnv:\s*([A-Z0-9_]+)/) || text.match(/api_key_env:\s*([A-Z0-9_]+)/);
   if (keyEnv) {
     report.credentials.providerKeyEnv = keyEnv[1];
     report.credentials.providerKeyPresent = Boolean(process.env[keyEnv[1]]);
   }
-  const model = text.match(/default_model:\s*(\S+)/);
+  const model = text.match(/^defaultModel:\s*(\S+)/m) || text.match(/^\s*default_model:\s*(\S+)/m);
   if (model) report.profile.defaultModel = model[1];
 }
 
