@@ -23,7 +23,7 @@
 | 需求 | 首选手段 | 是否改上游代码 |
 |---|---|---|
 | 品牌/项目规则 | `mcode acp --append-system-prompt-file` / `--system-prompt-file` | 否 |
-| 模型接入 | `custom_provider`（已接 apiduo） | 否 |
+| 模型接入 | `custom_provider`（指向自有 OpenAI 兼容网关） | 否 |
 | 工具级审批 | ACP `session/request_permission` → 我们的审批 | 否 |
 | 工具前后动作 | 插件 hooks（`PreToolUse` / `PostToolUse` / `Stop`） | 否 |
 | 会话恢复 | ACP `session/resume` / `fork` | 否 |
