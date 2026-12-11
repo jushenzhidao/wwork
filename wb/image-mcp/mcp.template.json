@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "wb-image": {
+      "type": "stdio",
+      "command": "node",
+      "args": ["/absolute/path/to/minimax-code/wb/image-mcp/server.mjs"],
+      "env": {
+        "WB_IMAGE_BASE_URL": "https://your-gateway.example.com",
+        "WB_IMAGE_API_KEY": "${WB_IMAGE_API_KEY}",
+        "WB_IMAGE_MODEL": "flux-3-image",
+        "WB_IMAGE_SIZE": "1024x1024",
+        "WB_WORKSPACE": "${WB_WORKSPACE}"
+      },
+      "timeout": 240000
+    }
+  }
+}

@@ -37,7 +37,8 @@
 | 路径 | 类型 | 说明 |
 |---|---|---|
 | `FORK.md` | 新增 | 本文件 |
-| `wb/` | 新增 | 自有叠加层（preflight、品牌提示词模板、后续 ACP 桥） |
+| `wb/` | 新增 | 自有叠加层（preflight、品牌提示词模板、图片生成 MCP、后续 ACP 桥） |
+| `wb/image-mcp/` | 新增 | 图片生成 MCP 服务：使 agent 具备出图能力，上游文件 0 改动 |
 | `scripts/wb-fork-audit.sh` | 新增 | 标记审计，CI 与合并前必跑 |
 | `scripts/wb-fork-merge.sh` | 新增 | 上游合并流程（fetch → merge → 审计 → 构建 → 冒烟） |
 
